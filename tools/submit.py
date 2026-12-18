@@ -16,6 +16,7 @@ revision. This script strips the internal scaffolding and writes
 <stage>/submission/ -- everything a journal asks for, and nothing else:
 
     manuscript_clean.pdf            tracked changes accepted
+    supplementary_information.pdf   from si.tex, if the stage has one
     manuscript_annotated.pdf        tracked changes visible
     response_to_reviewers.pdf       copied from the revision folder
     graphical_abstract.pdf          for the separate upload slot
@@ -60,6 +61,12 @@ BIB = REPO / "references.bib"
 # A revision's manuscript is called manuscript_annotated.tex once it carries
 # tracked changes; before that it is just manuscript.tex.
 SOURCE_NAMES = ("manuscript_annotated.tex", "manuscript.tex")
+
+# The Supplementary Information, kept in its own file with its own reference list.
+# The two documents share figure, table and equation numbers through xr-hyper
+# (\externaldocument), so they are built side by side, pass for pass.
+SI_SOURCE = "si.tex"
+SI_OUT = "supplementary_information.tex"
 
 # The stages a paper moves through, in order: the manuscript itself, then one
 # folder per round of review.
@@ -520,16 +527,21 @@ def check_line_references(letter_src: Path, defined: set[str]) -> None:
         )
 
 
-def make_source_zip(tex: Path, outdir: Path) -> Path:
+def link_documents(text: str, other: str) -> str:
+    """Point every \\externaldocument at the generated file that ships beside it."""
+    return re.sub(r"\\externaldocument\{[^}]*\}", lambda _: rf"\externaldocument{{{other}}}", text)
+
+
+def make_source_zip(tex: Path, outdir: Path, extra: tuple[Path, ...] = ()) -> Path:
     """Archive the manuscript sources: the clean .tex and its figures, nothing else.
 
     Deliberately excludes every PDF -- the manuscript, the response letter and
     the graphical abstract are uploaded as their own files and sit beside this
-    archive. Only the clean manuscript is archived; the annotated variant is a
+    archive. Only the clean manuscript (and the SI, if any) is archived; the annotated variant is a
     review aid, not what gets typeset by the journal.
     """
     archive = outdir / "latex_source_submission.zip"
-    members = [tex] + sorted(
+    members = [tex, *extra] + sorted(
         p for p in (outdir / "figs").rglob("*") if p.is_file() and not p.name.startswith(".")
     )
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
@@ -615,9 +627,22 @@ def main() -> int:
     for name, annotated in variants:
         tex = outdir / name
         text = transform(src_text, revdir, annotated=annotated)
+        text = link_documents(text, Path(SI_OUT).stem)
         tex.write_text(text)
         figs |= copy_figures(text, revdir, outdir)
         texs.append(tex)
+
+    # The SI is shipped clean only, and links to the clean manuscript; the figure
+    # and equation numbers it borrows are the same in both variants.
+    si_src = revdir / SI_SOURCE
+    si_tex = None
+    if si_src.exists():
+        si_tex = outdir / SI_OUT
+        text = transform(si_src.read_text(), revdir, annotated=False)
+        text = link_documents(text, "manuscript_clean")
+        si_tex.write_text(text)
+        figs |= copy_figures(text, revdir, outdir)
+        texs.append(si_tex)
 
     # The graphical abstract stays in the document, and is also exported on its own
     # because submission systems ask for it as a separate upload.
@@ -642,13 +667,19 @@ def main() -> int:
             ap.error(f"{BIB} not found; it is the bibliography shared by every stage")
         shutil.copy2(BIB, outdir / BIB.name)
 
+    # Pass by pass over all documents, not document by document: the manuscript
+    # and the SI read each other's .aux through xr, so each pass needs the other's
+    # previous one.
     for tex in texs:
         pdflatex(tex)
-        if needs_bibtex:
+    for tex in texs:
+        if needs_bibtex and r"\bibliography{" in tex.read_text():
             bibtex(tex)
             inline_bibliography(tex)
-        pdflatex(tex)
-        pdflatex(tex)
+    for _ in range(2):
+        for tex in texs:
+            pdflatex(tex)
+    for tex in texs:
         assert_log_clean(tex)
         print(f"built {tex.with_suffix('.pdf').relative_to(REPO)}")
 
@@ -690,6 +721,8 @@ def main() -> int:
         )
 
     notes = surviving_highlights(src_text, revdir)
+    if si_src.exists():
+        notes += surviving_highlights(si_src.read_text(), revdir)
     if notes:
         for note in notes:
             print(f"  {note[:100]}", file=sys.stderr)
@@ -704,7 +737,9 @@ def main() -> int:
         for p in outdir.glob(pattern):
             p.unlink()
 
-    archive = make_source_zip(outdir / "manuscript_clean.tex", outdir)
+    archive = make_source_zip(
+        outdir / "manuscript_clean.tex", outdir, (si_tex,) if si_tex is not None else ()
+    )
     print(f"packed {archive.relative_to(REPO)}")
 
     # The sources now live in the archive, so the directory is left holding only

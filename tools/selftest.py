@@ -109,10 +109,23 @@ def test_first_submission(work: Path) -> None:
     check((outdir / "latex_source_submission.zip").exists(), "source archive written")
     check(
         sorted(p.name for p in outdir.iterdir()) == sorted(
-            ["manuscript_clean.pdf", "graphical_abstract.pdf", "latex_source_submission.zip"]
+            [
+                "manuscript_clean.pdf",
+                "supplementary_information.pdf",
+                "graphical_abstract.pdf",
+                "latex_source_submission.zip",
+            ]
         ),
         "the folder holds uploads only, no loose sources or logs",
     )
+    si = submission_text(outdir, "supplementary_information.tex")
+    check(r"\externaldocument{manuscript_clean}" in si, "the SI links to the shipped manuscript")
+    check(
+        r"\externaldocument{supplementary_information}"
+        in submission_text(outdir, "manuscript_clean.tex"),
+        "and the manuscript to the shipped SI",
+    )
+    check("Supplementary References" in si, "the SI carries its own reference list")
 
     shipped = submission_text(outdir, "manuscript_clean.tex")
     for title in submit.INTERNAL_SECTIONS:
@@ -164,6 +177,7 @@ def test_revision(work: Path) -> None:
     check((outdir / "manuscript_clean.pdf").exists(), "the clean manuscript is built")
     check((outdir / "manuscript_annotated.pdf").exists(), "so is the annotated one")
     check((outdir / "response_to_reviewers.pdf").exists(), "and the response letter")
+    check((outdir / "supplementary_information.pdf").exists(), "and the SI, carried forward")
 
     clean = submission_text(outdir, "manuscript_clean.tex")
     check("A sentence a reviewer asked for." in clean, "an addition survives into the clean text")

@@ -44,6 +44,7 @@ REPO = Path(__file__).resolve().parent.parent
 SOURCE_FILES = (
     "manuscript_annotated.tex",
     "manuscript.tex",
+    "si.tex",  # Supplementary Information, with its own reference list
     "response_to_reviewers.tex",
 )
 SOURCE_DIRS = ("figs",)

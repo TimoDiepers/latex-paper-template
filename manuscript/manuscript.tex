@@ -16,6 +16,9 @@
 \usepackage{setspace}
 \doublespacing
 
+% Figure, table and equation numbers of the Supplementary Information (si.tex).
+% Build manuscript.tex and si.tex in turn, so each finds the other's .aux.
+\usepackage{xr-hyper}
 \usepackage[unicode=true]{hyperref}
 \hypersetup{breaklinks=true,
             bookmarks=true,
@@ -50,6 +53,8 @@
 \date{}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\externaldocument{si}
 
 \begin{document}
 
@@ -172,7 +177,9 @@ the number, its unit, and what it should be compared against.
 \end{figure}
 
 Walk through Fig.~\ref{fig:figure_two} in the order a reader meets it, and say
-what each panel establishes.
+what each panel establishes. Detail that supports a result but would interrupt the
+argument goes to the Supplementary Information (Supplementary
+Fig.~\ref{fig:si_example}).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 

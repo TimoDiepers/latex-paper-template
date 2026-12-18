@@ -104,10 +104,12 @@ only sources; everything else appears as you go.
 references.bib              one bibliography, shared by every stage
 manuscript/
   manuscript.tex            the paper, written and submitted from here
+  si.tex                    the Supplementary Information, with its own references
   figs/
   submission/                 generated
 revision_1/                 opened by revise.py
   manuscript_annotated.tex    the manuscript, with changes marked
+  si.tex
   response_to_reviewers.tex
   reviewer_comments.md, cover_letter.md
   figs/
@@ -126,6 +128,14 @@ can point at them.
 
 A long paper need not be one file: `\input{sections/results.tex}` works, and the
 generator splices those files into the manuscript it ships.
+
+The Supplementary Information is a document of its own, `manuscript/si.tex`, with its
+own reference list numbered from 1, as journals such as Nature Energy ask. Each
+document reads the other's figure, table and equation numbers through `xr-hyper`
+(`\externaldocument`), so build `manuscript.tex`, then `si.tex`, then each once more.
+`submit.py` does that and ships `supplementary_information.pdf` beside the manuscript.
+A paper without Supplementary Information deletes `si.tex` and the two
+`xr-hyper` lines of `manuscript.tex`.
 
 `references.bib` is shared by every stage. Point Zotero or Citavi at it as an export
 target. Only the entries you cite are sent, and no `.bib` is sent at all.

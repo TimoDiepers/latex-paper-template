@@ -1,0 +1,97 @@
+% The Supplementary Information, a document of its own with its own reference
+% list, numbered from 1. Figure, table and equation numbers cross between it and
+% manuscript.tex through xr-hyper: build manuscript.tex, then this file, then
+% each once more. tools/submit.py does this and ships supplementary_information.pdf.
+% Delete this file if the paper has no Supplementary Information.
+\documentclass[12pt,a4paper]{article}
+\usepackage{authblk}
+\usepackage{fullpage}
+\usepackage{amssymb,amsmath}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{siunitx}
+\usepackage{isomath}
+
+\usepackage{setspace}
+\singlespacing
+
+% Figure and equation numbers of the main text (manuscript.tex).
+\usepackage{xr-hyper}
+\usepackage[unicode=true]{hyperref}
+\hypersetup{breaklinks=true,
+            bookmarks=true,
+            colorlinks=false,
+            pdfborder={0 0 0}}
+\urlstyle{same}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[super, numbers, sort&compress]{natbib}
+
+% Highlighting for internal review.
+\usepackage{xcolor}
+\usepackage{soul}
+\definecolor{reviewyellow}{rgb}{1, 1, 0.6}
+\sethlcolor{reviewyellow}
+
+% Supplementary items are numbered S1, S2, ...; distinct hyperref anchors keep a
+% link to Fig. S1 from landing on Fig. 1.
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theHfigure}{S\arabic{figure}}
+\renewcommand{\theHtable}{S\arabic{table}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Title, authors and affiliations as in manuscript.tex.
+\title{ \bfseries Supplementary Information for:\\ Working Title of the Paper}
+\author[a]{First Author}
+\author[b]{Second Author}
+\author[a]{Third Author}
+
+\renewcommand\Affilfont{\small\itshape}
+\affil[a]{First Institute, First University, Country}
+\affil[b]{Second Institute, Second University, Country}
+
+\date{}
+
+\externaldocument{manuscript}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\maketitle
+
+\begin{figure}[!ht]
+    \centering
+    \noindent
+    \includegraphics[width=0.6\textwidth]{figs/figure_one.pdf}
+    \caption{Caption stating what the figure adds to Fig.~\ref{fig:figure_two} of the
+    main text. Data from ref.~\cite{thirdReference2022}.}
+    \label{fig:si_example}
+\end{figure}
+
+\begin{table}[!ht]
+    \centering
+    \caption{Inputs of Eq.~\ref{eq:example} of the main text.}
+    \label{tab:si_example}
+    \begin{tabular}{lr}
+        \toprule
+        Input & Value \\
+        \midrule
+        First input  & 1.0 \\
+        Second input & 2.0 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage
+
+\renewcommand\refname{Supplementary References}
+\bibliographystyle{unsrtnat}
+\bibliography{../references}
+
+\end{document}
